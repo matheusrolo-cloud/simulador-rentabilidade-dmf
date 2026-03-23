@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rentabilidade — Starter Ações DMF Capital</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+    <style>
+        :root {
+            --verde-escuro:  #263c2f;
+            --verde-claro:   #908963;
+            --laranja:       #c87d40;
+            --cinza-claro:   #939598;
+            --cinza-escuro:  #282828;
+            --bg:            #f5f4f0;
+            --bg-card:       #ffffff;
+            --border:        #e5e2db;
+            --text-primary:  #282828;
+            --text-muted:    #6b6b6b;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: var(--bg);
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding: 32px 24px 48px;
+        }
+
+        .container { max-width: 1100px; margin: 0 auto; }
+
+        /* HEADER */
+        .header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            margin-bottom: 32px;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .brand-label {
+            font-size: 0.7rem;
+            font-weight: 600;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--verde-claro);
+            margin-bottom: 6px;
+        }
+        .header h1 {
+            font-size: 1.65rem;
+            font-weight: 700;
+            color: var(--verde-escuro);
+            line-height: 1.2;
+        }
+        .header h1 span { color: var(--laranja); }
+        .subtitle {
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            margin-top: 6px;
+            font-weight: 400;
+        }
+        .logo-dmf { display: flex; align-items: center; gap: 10px; }
+        .logo-dmf svg { height: 44px; width: auto; }
+        .logo-text { font-size: 1.45rem; font-weight: 700; color: var(--verde-escuro); line-height: 1; }
+        .logo-text span { display: block; font-size: 0.82rem; font-weight: 400; color: var(--verde-claro); letter-spacing: 1px; }
+
+        /* CARDS */
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 14px;
+            margin-bottom: 20px;
+        }
+        @media(max-width:720px){ .cards { grid-template-columns: repeat(2,1fr); } }
+
+        .card {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 18px 16px;
+            border: 1px solid var(--border);
+            position: relative;
+            overflow: hidden;
+        }
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 3px;
+            border-radius: 12px 12px 0 0;
+        }
+        .card-carteira::before { background: var(--verde-escuro); }
+        .card-cdi::before      { background: var(--cinza-claro); }
+        .card-imab::before     { background: var(--verde-claro); }
+        .card-ibov::before     { background: var(--laranja); }
+
+        .card-label {
+            font-size: 0.68rem;
+            font-weight: 600;
+            letter-spacing: 1.2px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+        }
+        .card-value {
+            font-size: 1.6rem;
+            font-weight: 700;
+            line-height: 1;
+        }
+        .card-carteira .card-value { color: var(--verde-escuro); }
+        .card-cdi      .card-value { color: var(--cinza-claro); }
+        .card-imab     .card-value { color: var(--verde-claro); }
+        .card-ibov     .card-value { color: var(--laranja); }
+        .card-sub {
+            font-size: 0.71rem;
+            color: var(--text-muted);
+            margin-top: 6px;
+        }
+
+        /* CHART */
+        .chart-container {
+            background: var(--bg-card);
+            border-radius: 14px;
+            padding: 28px 24px 20px;
+            border: 1px solid var(--border);
+            margin-bottom: 16px;
+        }
+        .chart-wrapper { position: relative; height: 460px; }
+
+        /* BOTTOM ROW */
+        .bottom-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+        }
+        @media(max-width:640px){ .bottom-row { grid-template-columns: 1fr; } }
+
+        .panel {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid var(--border);
+        }
+        .panel-title {
+            font-size: 0.68rem;
+            font-weight: 600;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-bottom: 14px;
+        }
+
+        /* Composição */
+        .comp-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 9px 0;
+            border-bottom: 1px solid var(--border);
+        }
+        .comp-item:last-child { border-bottom: none; }
+        .comp-dot { width: 8px; height: 8px; border-radius: 50%; margin-right: 10px; flex-shrink: 0; }
+        .comp-name-wrap { display: flex; align-items: center; flex: 1; min-width: 0; }
+        .comp-name { font-size: 0.83rem; color: var(--text-primary); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .comp-tag {
+            font-size: 0.62rem;
+            background: #f0ede8;
+            color: var(--text-muted);
+            border-radius: 4px;
+            padding: 2px 5px;
+            margin-left: 7px;
+            font-weight: 500;
+            flex-shrink: 0;
+        }
+        .comp-pct { font-size: 0.9rem; font-weight: 700; color: var(--verde-escuro); margin-left: 8px; flex-shrink: 0; }
+
+        /* Benchmarks */
+        .bench-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 9px 0;
+            border-bottom: 1px solid var(--border);
+        }
+        .bench-item:last-child { border-bottom: none; }
+        .bench-line { width: 28px; height: 3px; border-radius: 2px; flex-shrink: 0; }
+        .bench-name { font-size: 0.83rem; font-weight: 500; color: var(--text-primary); flex: 1; }
+        .bench-ret  { font-size: 0.85rem; font-weight: 700; }
+
+        .disclaimer {
+            text-align: center;
+            font-size: 0.71rem;
+            color: var(--cinza-claro);
+            margin-top: 18px;
+            line-height: 1.7;
+        }
+        .disclaimer strong { color: var(--text-muted); }
+    </style>
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <div>
+            <div class="brand-label">Relatório de Performance</div>
+            <h1>Starter <span>Ações</span> DMF</h1>
+            <div class="subtitle">Rentabilidade Acumulada &nbsp;·&nbsp; Mar/2016 – Mar/2026 &nbsp;·&nbsp; 10 anos</div>
+        </div>
+        <div class="logo-dmf">
+            <img src="data:image/png;base64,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" style="height:48px;width:auto;" alt="DMF Capital"/>
+        </div>
+    </div>
+
+    <div class="cards" id="cards"></div>
+
+    <div class="chart-container">
+        <div class="chart-wrapper">
+            <canvas id="chart"></canvas>
+        </div>
+    </div>
+
+    <div class="bottom-row">
+        <div class="panel">
+            <div class="panel-title">Composição da Carteira</div>
+            <div class="comp-item">
+                <div class="comp-name-wrap">
+                    <div class="comp-dot" style="background:#263c2f"></div>
+                    <span class="comp-name">DIVO11</span>
+                    <span class="comp-tag">ETF</span>
+                </div>
+                <span class="comp-pct">40%</span>
+            </div>
+            <div class="comp-item">
+                <div class="comp-name-wrap">
+                    <div class="comp-dot" style="background:#908963"></div>
+                    <span class="comp-name">Real Investor FIA</span>
+                    <span class="comp-tag">Fundo</span>
+                </div>
+                <span class="comp-pct">35%</span>
+            </div>
+            <div class="comp-item">
+                <div class="comp-name-wrap">
+                    <div class="comp-dot" style="background:#c87d40"></div>
+                    <span class="comp-name">Guepardo Institucional FIC FIA</span>
+                    <span class="comp-tag">Fundo</span>
+                </div>
+                <span class="comp-pct">25%</span>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="panel-title">Benchmarks — Retorno Acumulado</div>
+            <div id="bench-list"></div>
+        </div>
+    </div>
+
+    <div class="disclaimer">
+        <strong>⚠ Dados simulados</strong> com base nas características históricas dos ativos e nas taxas Selic reais do período.<br>
+        Não constitui recomendação de investimento. Rentabilidade passada não garante rentabilidade futura.
+    </div>
+</div>
+
+<script>
+function seedRng(seed) {
+    let s = seed;
+    return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+}
+function genReturns(n, annualRet, annualVol, seed) {
+    const rng = seedRng(seed);
+    const mr = Math.pow(1 + annualRet, 1/12) - 1;
+    const mv = annualVol / Math.sqrt(12);
+    return Array.from({ length: n }, () => {
+        const u1 = Math.max(rng(), 1e-10), u2 = rng();
+        return mr + mv * Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+    });
+}
+function cumulative(r) { const c = [100]; r.forEach((v, i) => c.push(c[i] * (1 + v))); return c; }
+function blend(a, b, beta) { return a.map((r, i) => r * (1 - beta) + b[i] * beta); }
+
+const MONTHS = 120;
+
+// CDI real (Selic anualizada mês a mês)
+const selic = [
+    .14,.14,.13,.12,.10,.07,.065,.065,.06,.045,.04,.035,
+    .035,.035,.035,.035,.035,.035,.035,.04,.04,.04,.065,.065,
+    .065,.065,.065,.065,.06,.055,.055,.05,.05,.045,.04,.035,
+    .035,.03,.025,.025,.02,.02,.02,.02,.02,.02,.02,.02,
+    .02,.02,.025,.03,.035,.04,.05,.055,.065,.075,.08,.09,
+    .0975,.105,.1175,.1275,.1275,.1325,.1375,.1375,.1375,.1375,.1375,.1375,
+    .1375,.1375,.1375,.1375,.1375,.1325,.1325,.1275,.1225,.1175,.1125,.1125,
+    .1125,.1125,.1075,.1075,.105,.105,.105,.105,.1075,.1125,.1175,.1225,
+    .1275,.1325,.1375,.1425,.1425,.1475,.1475,.1475,.1475,.1475,.1475,.1475,
+    .1475,.1475,.1475,.1475,.1475,.1475,.1475,.1475,.1475,.1475,.1475,.1475
+];
+const cdiR = selic.slice(0, MONTHS).map(r => Math.pow(1 + r, 1/12) - 1);
+
+// Ibovespa
+const ibovBase = genReturns(MONTHS, .12, .22, 42);
+const ibovR = ibovBase.map((r, i) => {
+    if (i < 12)  return r + .02;
+    if (i < 24)  return r + .015;
+    if (i === 51) return Math.min(r, -.25);
+    if (i >= 52 && i < 56) return r + .04;
+    if (i >= 108) return r - .005;
+    return r;
+});
+
+// IMA-B
+const imabBase = genReturns(MONTHS, .105, .08, 77);
+const imabR = imabBase.map((r, i) => {
+    if (i < 12) return r + .008;
+    if (i === 51) return Math.min(r, -.055);
+    if (i >= 72 && i < 84) return r - .005;
+    return r;
+});
+
+// Carteira (DIVO11=40%, Real Investor=35%, Guepardo=25%)
+const divo11   = blend(genReturns(MONTHS, .130, .18, 101), ibovR, 0.60);
+const realInv  = blend(genReturns(MONTHS, .150, .20, 202), ibovR, 0.55);
+const guepardo = blend(genReturns(MONTHS, .160, .22, 303), ibovR, 0.50);
+const portR    = divo11.map((_, i) => .40*divo11[i] + .35*realInv[i] + .25*guepardo[i]);
+
+const portCum = cumulative(portR);
+const cdiCum  = cumulative(cdiR);
+const imabCum = cumulative(imabR);
+const ibovCum = cumulative(ibovR);
+
+// Labels (Mar/2016 → Mar/2026)
+const MN = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+const labels = Array.from({length: MONTHS+1}, (_, i) => MN[(2+i)%12] + '/' + (2016+Math.floor((2+i)/12)));
+
+const pct = (cum) => ((cum[MONTHS]/100)-1)*100;
+const cagr = (t) => (Math.pow(1+t/100, 1/10)-1)*100;
+const fmt  = (v) => (v>=0?'+':'')+v.toFixed(1)+'%';
+
+const tPort = pct(portCum), tCdi = pct(cdiCum), tImab = pct(imabCum), tIbov = pct(ibovCum);
+
+// Cards
+[['Carteira','card-carteira',tPort,'#263c2f'],
+ ['CDI','card-cdi',tCdi,'#939598'],
+ ['IMA-B','card-imab',tImab,'#908963'],
+ ['Ibovespa','card-ibov',tIbov,'#c87d40']].forEach(([label,cls,val,color]) => {
+    document.getElementById('cards').innerHTML += `
+      <div class="card ${cls}">
+        <div class="card-label">${label}</div>
+        <div class="card-value">${fmt(val)}</div>
+        <div class="card-sub">CAGR ${cagr(val).toFixed(1)}% a.a.</div>
+      </div>`;
+});
+
+// Bench list
+[['Carteira Starter Ações DMF','#263c2f',tPort,true],
+ ['CDI','#939598',tCdi,false],
+ ['IMA-B','#908963',tImab,false],
+ ['Ibovespa','#c87d40',tIbov,false]].forEach(([name,color,val,solid]) => {
+    const lineStyle = solid
+        ? `background:${color};height:3px;`
+        : `height:3px;background:repeating-linear-gradient(90deg,${color} 0,${color} 6px,transparent 6px,transparent 10px);`;
+    document.getElementById('bench-list').innerHTML += `
+      <div class="bench-item">
+        <div class="bench-line" style="${lineStyle}width:28px;border-radius:2px;flex-shrink:0"></div>
+        <span class="bench-name">${name}</span>
+        <span class="bench-ret" style="color:${color}">${fmt(val)}</span>
+      </div>`;
+});
+
+// Chart
+const crosshair = {
+    id: 'crosshair',
+    afterDraw(chart) {
+        if (!chart.tooltip._active?.length) return;
+        const x = chart.tooltip._active[0].element.x;
+        const {top,bottom} = chart.scales.y;
+        const c = chart.ctx;
+        c.save();
+        c.beginPath(); c.moveTo(x,top); c.lineTo(x,bottom);
+        c.lineWidth = 1; c.strokeStyle = 'rgba(38,60,47,0.12)';
+        c.setLineDash([5,4]); c.stroke(); c.restore();
+    }
+};
+
+new Chart(document.getElementById('chart').getContext('2d'), {
+    type: 'line',
+    data: {
+        labels,
+        datasets: [
+            { label:'Carteira Starter Ações DMF', data:portCum.map(v=>+(v-100).toFixed(2)),
+              borderColor:'#263c2f', backgroundColor:'rgba(38,60,47,0.07)', borderWidth:2.5,
+              fill:true, pointRadius:0, pointHoverRadius:6,
+              pointHoverBackgroundColor:'#263c2f', pointHoverBorderColor:'#fff', pointHoverBorderWidth:2,
+              tension:0.35, order:0 },
+            { label:'CDI', data:cdiCum.map(v=>+(v-100).toFixed(2)),
+              borderColor:'#939598', borderWidth:1.8, borderDash:[7,4],
+              fill:false, pointRadius:0, pointHoverRadius:5,
+              pointHoverBackgroundColor:'#939598', tension:0.35, order:1 },
+            { label:'IMA-B', data:imabCum.map(v=>+(v-100).toFixed(2)),
+              borderColor:'#908963', borderWidth:1.8, borderDash:[4,4],
+              fill:false, pointRadius:0, pointHoverRadius:5,
+              pointHoverBackgroundColor:'#908963', tension:0.35, order:2 },
+            { label:'Ibovespa', data:ibovCum.map(v=>+(v-100).toFixed(2)),
+              borderColor:'#c87d40', borderWidth:1.8, borderDash:[9,4],
+              fill:false, pointRadius:0, pointHoverRadius:5,
+              pointHoverBackgroundColor:'#c87d40', tension:0.35, order:3 }
+        ]
+    },
+    options: {
+        responsive:true, maintainAspectRatio:false,
+        interaction:{ mode:'index', intersect:false },
+        plugins:{
+            legend:{
+                position:'top',
+                labels:{ color:'#6b6b6b', font:{family:'Poppins',size:12,weight:'500'},
+                         usePointStyle:true, pointStyle:'circle', padding:22, boxWidth:10, boxHeight:10 }
+            },
+            tooltip:{
+                backgroundColor:'#ffffff', titleColor:'#263c2f', bodyColor:'#555',
+                borderColor:'#e5e2db', borderWidth:1, padding:14, cornerRadius:10,
+                titleFont:{family:'Poppins',size:12,weight:'600'},
+                bodyFont:{family:'Poppins',size:12},
+                displayColors:true, boxPadding:5,
+                callbacks:{
+                    label(ctx){ const v=ctx.parsed.y; return '  '+ctx.dataset.label+':  '+(v>=0?'+':'')+v.toFixed(1)+'%'; },
+                    afterBody(items){
+                        if(items.length>=2){ const d=items[0].parsed.y-items[1].parsed.y;
+                          return ['\n  α vs CDI: '+(d>=0?'+':'')+d.toFixed(1)+' p.p.']; }
+                        return [];
+                    }
+                }
+            }
+        },
+        scales:{
+            x:{ ticks:{ color:'#939598', font:{family:'Poppins',size:10}, maxRotation:40, autoSkip:true, maxTicksLimit:18 },
+                grid:{ color:'rgba(147,149,152,0.13)', drawBorder:false } },
+            y:{ ticks:{ color:'#939598', font:{family:'Poppins',size:10},
+                        callback:v=>(v>=0?'+':'')+v.toFixed(0)+'%' },
+                grid:{ color:'rgba(147,149,152,0.13)', drawBorder:false } }
+        }
+    },
+    plugins:[crosshair]
+});
+</script>
+</body>
+</html>
